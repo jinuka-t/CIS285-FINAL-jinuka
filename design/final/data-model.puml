@@ -1,0 +1,113 @@
+@startuml
+title Spliit existing Prisma data model
+hide methods
+skinparam classAttributeIconSize 0
+
+class Group {
+  id : String [PK]
+  name : String
+  information : String?
+  currency : String
+  currencyCode : String?
+  createdAt : DateTime
+  deleteAt : DateTime?
+}
+class Participant {
+  id : String [PK]
+  name : String
+  groupId : String [FK]
+}
+class Expense {
+  id : String [PK]
+  groupId : String [FK]
+  expenseDate : DateTime @db.Date
+  title : String
+  categoryId : Int [FK, default 0]
+  amount : Int
+  originalAmount : Int?
+  originalCurrency : String?
+  conversionRate : Decimal?
+  paidById : String [FK]
+  isReimbursement : Boolean
+  splitMode : SplitMode
+  createdAt : DateTime
+  notes : String?
+  recurrenceRule : RecurrenceRule?
+  recurringExpenseLinkId : String? [scalar only]
+}
+class ExpensePaidFor {
+  expenseId : String [PK, FK]
+  participantId : String [PK, FK]
+  shares : Int
+}
+class Category {
+  id : Int [PK]
+  grouping : String
+  name : String
+}
+class ExpenseDocument {
+  id : String [PK]
+  url : String
+  width : Int
+  height : Int
+  expenseId : String? [FK]
+}
+class RecurringExpenseLink {
+  id : String [PK]
+  groupId : String [scalar only]
+  currentFrameExpenseId : String [FK, unique]
+  nextExpenseCreatedAt : DateTime?
+  nextExpenseDate : DateTime
+  anchorDay : Int?
+}
+class Activity {
+  id : String [PK]
+  groupId : String [FK]
+  time : DateTime
+  activityType : ActivityType
+  participantId : String? [scalar only]
+  expenseId : String? [scalar only]
+  data : String?
+}
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+Group "1" -- "0..*" Participant : participants / group
+Group "1" -- "0..*" Expense : expenses / group
+Group "1" -- "0..*" Activity : activities / group
+Participant "1" -- "0..*" Expense : expensesPaidBy / paidBy
+Participant "1" -- "0..*" ExpensePaidFor : expensesPaidFor / participant
+Expense "1" -- "0..*" ExpensePaidFor : paidFor / expense
+Category "0..1" -- "0..*" Expense : Expense / category
+Expense "0..1" -- "0..*" ExpenseDocument : documents / Expense
+Expense "1" -- "0..1" RecurringExpenseLink : recurringExpenseLink / currentFrameExpense
+Expense ..> SplitMode : field type
+Expense ..> RecurrenceRule : field type
+Activity ..> ActivityType : field type
+note right of Category
+  Prisma declares Expense.category optional.
+  The categoryId column is required and the
+  PostgreSQL foreign key requires a category.
+end note
+note bottom of ExpensePaidFor
+  Composite primary key (expenseId, participantId).
+end note
+@enduml

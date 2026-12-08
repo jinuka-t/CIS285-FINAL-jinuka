@@ -1,0 +1,35 @@
+@startuml
+title Spliit existing application architecture
+actor "Browser user" as User
+package "Browser" {
+  component "Next.js client components\nGroupLayoutClient, EditGroup,\nExpenseForm, CreateExpenseForm" as UI
+  component "tRPC React client\nTRPCProvider, React Query, httpBatchLink" as Client
+}
+package "Next.js server" {
+  component "App Router pages and layouts\nincluding group metadata and expense pages" as Pages
+  component "GET / POST /api/trpc\nfetchRequestHandler" as Handler
+  component "appRouter\ngroups, nested expenses/balances/stats/activities,\nand categories" as Router
+  component "tRPC initialization\nbaseProcedure, createTRPCRouter,\ncreateTRPCContext, SuperJSON" as Init
+  component "Zod schemas\nsrc/lib/schemas.ts" as Schemas
+  component "Shared server logic\nsrc/lib/api.ts\ngroup/expense queries and writes,\nactivity logging, recurring generation" as API
+  component "Balance and recurrence helpers\nsrc/lib/balances.ts, src/lib/recurrence.ts" as Helpers
+  component "Prisma client + PrismaPg\nsrc/lib/prisma.ts" as Prisma
+}
+database "PostgreSQL" as DB
+User --> Pages : navigate
+User --> UI : interact
+Pages --> UI : render/hydrate client components
+Pages --> API : group metadata via cached.getGroup
+UI --> Schemas : form resolver
+UI --> Client : query / mutate
+Client --> Handler : batched HTTP + SuperJSON
+Handler --> Init : create request context
+Handler --> Router : dispatch procedure
+Router ..> Init : define routers and procedures
+Router --> Schemas : validate procedure input
+Router --> API : read or mutate
+Router --> Helpers : calculate balances
+API --> Helpers : calculate recurring dates
+API --> Prisma : queries, nested writes, transactions
+Prisma --> DB : SQL via pg adapter
+@enduml
