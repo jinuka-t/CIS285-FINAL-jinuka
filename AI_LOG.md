@@ -165,3 +165,11 @@ Stop after producing the planning documents.
 - Reviewed the plan against the prompt and verified that all six requirements appear in both the requirements and test results tables. Ran `git diff --check` and checked the final workspace scope.
 - Checked for PlantUML, Java and an existing PlantUML installation. Rendering was unavailable.
 - Student-provided baseline evidence for `npm test` before feature changes was 42 test suites passed and 510 tests passed. Feature tests, type checking, database integration and browser checks were deferred to implementation.
+
+### ChatGPT review follow-up
+
+The committed plan was reviewed with ChatGPT. The revised plan records the proposed scope for pending recurrence, catch-up after reopening and whole-group deletion/restoration. It requires rereading the current expense and pending link under the group lock, retaining the atomic duplicate-generation guard, and refreshing expense, balance and stats views after reopening. The plan was condensed while retaining the requirements, verification and demo. Checked query names and the existing recurrence transaction against the starter code.
+
+### Manual PlantUML previews and scope confirmation
+
+The student reported successful manual previews of `design/final/architecture.puml`, `design/final/data-model.puml`, and `design/final/sequence.puml` in the Codespace PlantUML extension and visual review of all three in ChatGPT. The plan now records those previews and the confirmed scope. Closed groups retain pending recurrence links without generating expenses, reopening resumes existing catch-up, and whole-group deletion and restoration follow their existing lifecycle. Verified that the earlier plan already requires rereading recurrence data under the group lock, preserving duplicate protection, and refreshing expense and balance views after reopening.
