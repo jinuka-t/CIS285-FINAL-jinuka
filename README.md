@@ -3,7 +3,7 @@
 - **Name** — Jinuka Gunasekara
 - **Uniqname** — `jinuka`
 - **Feature** — F1 — Close a group
-- **Pull request** — Pending
+- **Pull request** — [PR #1](https://github.com/jinuka-t/CIS285-FINAL-jinuka/pull/1)
 
 1. In GitHub, select **Code → Codespaces** and create a Codespace on `main`.
 2. Wait for setup to finish. Open the forwarded port **3000** from the **Ports** tab, then visit `/groups/final-demo` at that address.
