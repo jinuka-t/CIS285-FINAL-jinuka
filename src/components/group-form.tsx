@@ -71,6 +71,7 @@ export function GroupForm({
 }: Props) {
   const locale = useLocale()
   const t = useTranslations('GroupForm')
+  const closure = useTranslations('GroupClosure')
   const form = useForm<GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: group
@@ -280,7 +281,8 @@ export function GroupForm({
                               placeholder={t('Participants.new')}
                             />
                             {item.id &&
-                            protectedParticipantIds.includes(item.id) ? (
+                            (group?.isClosed ||
+                              protectedParticipantIds.includes(item.id)) ? (
                               <HoverCard>
                                 <HoverCardTrigger>
                                   <Button
@@ -297,7 +299,9 @@ export function GroupForm({
                                   align="end"
                                   className="text-sm"
                                 >
-                                  {t('Participants.protectedParticipant')}
+                                  {group?.isClosed
+                                    ? closure('participantRemovalBlocked')
+                                    : t('Participants.protectedParticipant')}
                                 </HoverCardContent>
                               </HoverCard>
                             ) : (

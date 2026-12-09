@@ -30,6 +30,7 @@
     "perf:bench": "./scripts/perf.sh bench",
     "perf:down": "./scripts/perf.sh down",
     "perf:logs": "./scripts/perf.sh logs",
+    "seed:demo": "tsx --env-file-if-exists=.env src/scripts/seed-demo.ts",
     "generate-currency-data": "tsx ./src/scripts/generateCurrencyData.ts"
   },
   "dependencies": {

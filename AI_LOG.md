@@ -173,3 +173,141 @@ The committed plan was reviewed with ChatGPT. The revised plan records the propo
 ### Manual PlantUML previews and scope confirmation
 
 The student reported successful manual previews of `design/final/architecture.puml`, `design/final/data-model.puml`, and `design/final/sequence.puml` in the Codespace PlantUML extension and visual review of all three in ChatGPT. The plan now records those previews and the confirmed scope. Closed groups retain pending recurrence links without generating expenses, reopening resumes existing catch-up, and whole-group deletion and restoration follow their existing lifecycle. Verified that the earlier plan already requires rereading recurrence data under the group lock, preserving duplicate protection, and refreshing expense and balance views after reopening.
+
+## 2026-12-09 — F1 implementation
+
+### Prompt
+
+```text
+Implement F1 — Close a group for my CIS 285 final project.
+
+Repository: jinuka-t/CIS285-FINAL-jinuka
+Required current branch: feature/jinuka-final
+
+First confirm the branch and inspect git status. Preserve existing work.
+Read docs/final/feature-plan.md and the relevant source files.
+Follow applicable AGENTS.md instructions.
+
+Implement the working feature according to the committed plan.
+Do not create branches, commit, push or merge.
+Do not modify .devcontainer/ or any existing migration.
+Keep the existing-system architecture and data-model diagrams as
+snapshots of the original system.
+
+Requirements
+- Add Close group / Reopen group controls in Settings.
+- Persist Group.isClosed with default false for existing groups.
+- Show a clear Closed banner.
+- Keep existing expenses and balances readable.
+- Reject expense creation, editing and deletion on the server while
+  closed, including reimbursements.
+- Display understandable errors for stale forms and invalid input.
+- Restore expense operations after reopening.
+- Follow existing tRPC, zod, Prisma, shadcn/ui and translation patterns.
+  Add UI text to messages/en-US.json.
+
+Database and server
+- Update prisma/schema.prisma and create a new migration:
+  npx prisma migrate dev --name add_group_closed_status
+- If Prisma requests a database reset, stop and report the reason.
+- Use the shared Group row lock described in the plan to serialize
+  closing/reopening with expense mutations.
+- Run checks, expense changes and activity logging within the same
+  transaction. Rejected requests must leave related data unchanged.
+- Scope expense lookups and writes by both groupId and expenseId.
+- Reject participant removal while closed if it could cascade into
+  expense records.
+- Preserve normal open-group behavior and existing public interfaces.
+
+Recurring expenses
+- Skip generation while closed and preserve pending recurrence links.
+- Resume existing catch-up behavior after reopening.
+- After acquiring the group lock, reread the current expense and pending
+  recurrence link. Do not trust stale candidate data from before locking.
+- Retain duplicate-generation protection.
+- Keep group deletion/restoration on its existing lifecycle.
+
+UI
+- Use the existing group query/context.
+- Disable or hide expense mutation controls while closed, while keeping
+  details readable.
+- Handle direct links and server rejections from stale forms.
+- Refresh closure status and affected expense, balance and stats queries
+  after changes, including recurring catch-up after reopening.
+- Provide loading and error states.
+
+Tests
+Write at least three meaningful new Jest unit tests next to the code.
+Cover all requirements in the plan, including:
+- Close, reopen and repeated state requests.
+- Invalid input and unknown group.
+- Blocked create, update and delete, without expense or activity writes.
+- Open-group operations still work.
+- Expense/group mismatch cannot bypass closure.
+- Recurrence skipping and resuming.
+- Participant-removal protection.
+
+Run focused tests, then:
+npm test
+npm run check-types
+
+Fix issues caused by the changes. Preserve existing tests' intent.
+Where practical, also verify the shared lock with real PostgreSQL
+transactions using both close/write orderings. Clearly distinguish
+mock-based unit tests from real database integration checks.
+Do not claim any check passed unless you actually executed it.
+
+Demo seed
+Add the package.json script seed:demo and its implementation.
+Use the project's existing tsx, Prisma client and configuration.
+Create group final-demo, three participants, and a few valid expenses
+that make the close/reopen feature easy to demonstrate.
+
+The seed must:
+- Work automatically through the existing Codespace setup hook.
+- Be idempotent and preserve existing demo edits and closure state.
+- Preserve other groups and their data.
+- Work against a fresh database with the existing category setup.
+- Disconnect its Prisma client when finished.
+
+Run npm run seed:demo twice and verify that it creates no duplicate
+participants or expenses. Confirm /groups/final-demo opens and the
+feature can be demonstrated.
+
+Documentation
+- Append this implementation prompt and a concise account of the
+  generated work and actual checks to AI_LOG.md.
+- Update the Test results table in docs/final/feature-plan.md.
+  Mark browser checks as pending unless actually performed.
+- Record any deviations from the plan and their reasons.
+- Update the feature sequence diagram only if needed to match the
+  implementation.
+- Keep Spliit's LICENSE and original credit.
+
+Finish with:
+1. Features implemented.
+2. Files created or modified.
+3. Migration and seed results.
+4. Exact test and type-check results.
+5. Remaining manual checks or limitations.
+6. The files I need to review and commit.
+
+Complete implementation and verification before stopping.
+```
+
+### Implementation and verification
+
+- Confirmed `feature/jinuka-final` and a clean initial working tree. Implemented persistent group closure, the tRPC status mutation, transaction-scoped expense and participant guards, recurrence rereads under the Group row lock, Settings controls, the read-only expense view, cache refresh, and the demo seed.
+- `npx prisma migrate dev --name add_group_closed_status` created and applied `20261209000131_add_group_closed_status` without a reset. Regenerated Prisma Client. Restored Prisma's incidental migration lockfile rewrite so only the new migration is included.
+- Ran `npm run seed:demo` twice in the Codespace and confirmed 3 participants and 3 expenses. On a separate fresh PostgreSQL database created for verification, applied all migrations and ran the seed twice. The second run preserved the closed status, edited group and expense names, another group, and the counts of 3 participants, 3 expenses and 9 split rows. Removed the temporary database.
+- Mock-based Jest verification passed in both configured time zones. The focused command `npm test -- --runInBand src/lib/api.test.ts src/trpc/routers/groups/setClosed.procedure.test.ts` passed 4 suites and 54 tests. `npm test` passed 44 suites and 542 tests. `npm run check-types` exited 0.
+- Used real PostgreSQL connections to queue close before an expense write and then reverse the ordering. Observed the lock waits and verified rejection with zero writes in the first case and an expense plus activity committed in the second. Also checked rollback on a duplicate-ID write, closed participant-removal protection, resumed edit/delete, pending recurrence while closed and one successor from concurrent reopened reads.
+- Used headless Chromium against the local server. Opened `/groups/final-demo`, closed and refreshed it, confirmed a reseed preserved closure, submitted a stale edit and observed HTTP 412 with translated feedback, checked read-only details and visible balances, then reopened and saved. In a separate browser fixture, reopening refreshed previously visited expense and balance views after catch-up. Cleaned up the fixtures and restored the demo values. Restarted Next.js after Prisma generation to replace the cached old database client.
+- The plan now records the read-only component and the seed's optional dotenv file. Existing-system diagrams and the feature sequence were left as committed. `git diff --check` passed.
+
+### Student-performed Codespace browser verification
+
+Jinuka Gunasekara reported these manual checks separately from the automated results above.
+
+- While closed, the Add expense button was hidden. Existing expense details and balances remained readable, and editing, Save, and Delete were unavailable.
+- After reopening, editing was available again. Jinuka renamed **Groceries** to **Groceries — checked** and saved successfully.

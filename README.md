@@ -1,3 +1,21 @@
+# CIS 285 Final Project
+
+- **Name** — Jinuka Gunasekara
+- **Uniqname** — `jinuka`
+- **Feature** — F1 — Close a group
+- **Pull request** — Pending
+
+1. In GitHub, select **Code → Codespaces** and create a Codespace on `main`.
+2. Wait for setup to finish. Open the forwarded port **3000** from the **Ports** tab, then visit `/groups/final-demo` at that address.
+3. In **Settings**, select **Close group**. Confirm the **Closed** banner, open an expense to inspect its read-only details, and visit **Balances** to view the group’s balances.
+4. Return to **Settings** and select **Reopen group**. Open an expense to see that editing is available again.
+
+See the [feature plan](docs/final/feature-plan.md) and [AI log](AI_LOG.md).
+
+This project builds on the MIT-licensed work of Sebastien Castiel and the Spliit contributors. [Upstream Spliit](https://github.com/spliit-app/spliit) · [LICENSE](LICENSE)
+
+---
+
 # CIS 285 Final Project Starter (Spliit)
 
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.

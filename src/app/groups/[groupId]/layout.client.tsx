@@ -1,6 +1,7 @@
 'use client'
 
 import { DeleteGroupNotice } from '@/app/groups/[groupId]/delete-group-notice'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useToast } from '@/components/ui/use-toast'
 import { trpc } from '@/trpc/client'
 import { useTranslations } from 'next-intl'
@@ -15,6 +16,7 @@ export function GroupLayoutClient({
 }: PropsWithChildren<{ groupId: string }>) {
   const { data, isLoading } = trpc.groups.get.useQuery({ groupId })
   const t = useTranslations('Groups.NotFound')
+  const closure = useTranslations('GroupClosure')
   const { toast } = useToast()
 
   useEffect(() => {
@@ -44,6 +46,12 @@ export function GroupLayoutClient({
     <CurrentGroupProvider {...props}>
       <GroupHeader />
       <DeleteGroupNotice />
+      {data?.group?.isClosed && (
+        <Alert className="mb-4" role="status">
+          <AlertTitle>{closure('closed')}</AlertTitle>
+          <AlertDescription>{closure('description')}</AlertDescription>
+        </Alert>
+      )}
       {children}
       <SaveGroupLocally />
     </CurrentGroupProvider>

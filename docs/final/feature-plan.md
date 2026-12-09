@@ -27,7 +27,9 @@ For the UI paths below, `G/` means `src/app/groups/[groupId]/`.
 | `G/expenses/expense-list.tsx` | Hide the empty-list Add link while closed. |
 | `G/expenses/create-expense-form.tsx` | Show a closed notice on direct create links and surface a rejection if the group closes during entry. |
 | `G/expenses/edit-expense-form.tsx` | Use closure state to put existing expenses in read-only mode and handle stale update/delete requests. |
-| `G/expenses/expense-form.tsx` | Support read-only expense details, including disabling inputs and uploads and removing Save and Delete. |
+| `G/balances/balances-and-reimbursements.tsx` | Pass the current closure state to suggested reimbursements. |
+| `src/components/expense-documents-input.tsx` | Let read-only details display document previews without a Delete button. |
+| `src/components/group-form.tsx` | Disable removal of existing participants while closed. |
 | `G/reimbursement-list.tsx` | Hide Mark as paid using the current group context and keep reimbursement amounts visible. |
 | `messages/en-US.json` | Add labels, pending text, the banner and error messages. |
 | `src/lib/api.test.ts` | Add transaction-aware regression tests next to the shared write logic. |
@@ -40,6 +42,8 @@ For the UI paths below, `G/` means `src/app/groups/[groupId]/`.
 | `prisma/migrations/<timestamp>_add_group_closed_status/migration.sql` | Add the column with a default for existing rows. |
 | `src/trpc/routers/groups/setClosed.procedure.ts` | Validate the explicit desired state and invoke the shared update. |
 | `src/trpc/routers/groups/setClosed.procedure.test.ts` | Exercise input validation and close/reopen through a tRPC caller. |
+| `G/expenses/read-only-expense.tsx` | Render stored expense details with no editing or upload controls. |
+| `G/expenses/use-expense-write-feedback.ts` | Share translated mutation feedback and refresh stale group status. |
 | `src/scripts/seed-demo.ts` | Insert the demo group and sample rows atomically on the first run. |
 
 The existing group queries return the full group from `getGroup`. The three expense mutation procedures delegate to shared write functions in `src/lib/api.ts`.
@@ -85,13 +89,21 @@ Student-provided baseline evidence for `npm test` before feature changes: **42 t
 
 | Requirement | Planned check | Result |
 | --- | --- | --- |
-| FR-01 | Procedure, persistence and browser refresh | Not run — feature not implemented. |
-| FR-02 | Procedure and reopened expense mutations | Not run — feature not implemented. |
-| FR-03 | Mutation, recurrence and PostgreSQL concurrency tests | Not run — feature not implemented. |
-| FR-04 | Browser checks for banner, controls and reads | Not run — feature not implemented. |
-| FR-05 | Procedure validation and unknown group checks | Not run — feature not implemented. |
-| NFR-01 | Existing Jest suite, focused regressions and type check | Not run — feature not implemented. |
+| FR-01 | Procedure, persistence and browser refresh | Passed. Mocked tRPC procedure, PostgreSQL status write, and Chromium close and refresh. |
+| FR-02 | Procedure and reopened expense mutations | Passed. Mocked open-group writes, PostgreSQL edit and delete after reopening, and Chromium reopen, edit, and catch-up refresh. |
+| FR-03 | Mutation, recurrence and PostgreSQL concurrency tests | Passed. Mocked blocked writes and group mismatch, PostgreSQL lock ordering, rollback and duplicate-free recurrence, and Chromium stale-form HTTP 412. |
+| FR-04 | Browser checks for banner, controls and reads | Passed in Chromium. Closed banner, Settings controls, read-only details and balances, and hidden Mark as paid. |
+| FR-05 | Procedure validation and unknown group checks | Passed in mocked tRPC caller tests for bad input and missing group. |
+| NFR-01 | Existing Jest suite, focused regressions and type check | Passed. Focused Jest 4 suites / 54 tests, full Jest 44 suites / 542 tests, and `npm run check-types`. |
 
-**Demo setup.** Register `seed:demo` as `tsx --env-file=.env src/scripts/seed-demo.ts`. Atomically create `final-demo` if absent with three participants and two sample expenses, each with a valid category and split rows. Preserve existing edits and closure state on reruns. Codespace setup runs the seed after migrations. Open `/groups/final-demo/expenses`, leave an editor open in another tab, and close in Settings. Try saving from the stale editor or load it directly to see the read-only state. Check expenses and balances, reopen, and save an edit. The API integration test covers server rejection if the tab refreshes before Save.
+**Student-performed Codespace browser checks (FR-02 and FR-04)**
+
+- While closed, the Add expense button was hidden. Existing expense details and balances remained readable, and editing, Save, and Delete were unavailable.
+- After reopening, editing was available again. Jinuka renamed **Groceries** to **Groceries — checked** and saved successfully.
+
+**Demo setup.** Register `seed:demo` as `tsx --env-file-if-exists=.env src/scripts/seed-demo.ts`. Atomically create `final-demo` if absent with three participants and three sample expenses, each with a valid category and split rows. Preserve existing edits and closure state on reruns. Codespace setup runs the seed after migrations. Open `/groups/final-demo/expenses`, leave an editor open in another tab, and close in Settings. Try saving from the stale editor or load it directly to see the read-only state. Check expenses and balances, reopen, and save an edit. The API integration test covers server rejection if the tab refreshes before Save.
 
 The diagrams were checked against the schema and request paths. The student reported that all three PlantUML diagrams rendered successfully in the Codespace extension and were visually reviewed in ChatGPT.
+
+
+**Implementation notes.** Closed expense links render a dedicated read-only view, keeping attachment previews and split amounts available without mounting editing or upload controls. Expense updates create new attachment rows by ID instead of reconnecting an attachment from another expense. The seed accepts an optional `.env` file so the same script works with exported database configuration.

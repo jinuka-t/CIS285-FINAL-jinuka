@@ -132,7 +132,7 @@ export function DocumentThumbnail({
 }: {
   document: ExpenseFormValues['documents'][number]
   documents: ExpenseFormValues['documents']
-  deleteDocument: (document: ExpenseFormValues['documents'][number]) => void
+  deleteDocument?: (document: ExpenseFormValues['documents'][number]) => void
 }) {
   const [open, setOpen] = useState(false)
   const [api, setApi] = useState<CarouselApi>()
@@ -170,19 +170,21 @@ export function DocumentThumbnail({
         <DialogDescription className="sr-only"></DialogDescription>
         <div className="flex flex-col gap-4">
           <div className="flex justify-end">
-            <Button
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => {
-                if (currentDocument !== null) {
-                  deleteDocument(documents[currentDocument])
-                }
-                setOpen(false)
-              }}
-            >
-              <Trash className="w-4 h-4 mr-2" />
-              Delete document
-            </Button>
+            {deleteDocument && (
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => {
+                  if (currentDocument !== null) {
+                    deleteDocument(documents[currentDocument])
+                  }
+                  setOpen(false)
+                }}
+              >
+                <Trash className="w-4 h-4 mr-2" />
+                Delete document
+              </Button>
+            )}
             <DialogClose asChild>
               <Button variant="ghost">
                 <X className="w-4 h-4 mr-2" /> Close
