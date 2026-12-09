@@ -181,6 +181,24 @@
       "description": "It may already have been restored, or its deletion date has passed. Reload the page to see its current state."
     }
   },
+  "GroupClosure": {
+    "closed": "Closed",
+    "description": "You can view expenses and balances. Reopen this group in Settings to change expenses.",
+    "close": "Close group",
+    "reopen": "Reopen group",
+    "loading": "Loading…",
+    "saving": "Saving group status…",
+    "retry": "Try again",
+    "loadError": "Could not load the group. Check the link or try again.",
+    "statusError": "Could not complete the request. Check the current group status before trying again.",
+    "participantRemovalBlocked": "Reopen this group to remove participants.",
+    "settingsError": "Could not save group settings. Try again.",
+    "expenseBlocked": "This group is closed. Reopen it in Settings to change expenses.",
+    "invalidExpense": "Some expense details are invalid. Review the form and try again.",
+    "expenseError": "Could not save the expense change. Try again.",
+    "expenseUnavailable": "This expense could not be found in the group.",
+    "documents": "Documents"
+  },
   "ExpenseForm": {
     "Income": {
       "create": "Create income",

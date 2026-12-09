@@ -3,9 +3,11 @@
 import { RuntimeFeatureFlags } from '@/lib/featureFlags'
 import { randomId } from '@/lib/random'
 import { trpc } from '@/trpc/client'
+import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { ExpenseForm } from './expense-form'
+import { useExpenseWriteFeedback } from './use-expense-write-feedback'
 
 export function CreateExpenseForm({
   groupId,
@@ -14,10 +16,15 @@ export function CreateExpenseForm({
   groupId: string
   runtimeFeatureFlags: RuntimeFeatureFlags
 }) {
-  const { data: groupData } = trpc.groups.get.useQuery({ groupId })
+  const t = useTranslations('GroupClosure')
+  const reportWriteError = useExpenseWriteFeedback(groupId)
+  const { data: groupData, isLoading: groupLoading } = trpc.groups.get.useQuery(
+    { groupId },
+  )
   const group = groupData?.group
 
-  const { data: categoriesData } = trpc.categories.list.useQuery()
+  const { data: categoriesData, isLoading: categoriesLoading } =
+    trpc.categories.list.useQuery()
   const categories = categoriesData?.categories
 
   const { mutateAsync: createExpenseMutateAsync } =
@@ -32,7 +39,10 @@ export function CreateExpenseForm({
   const utils = trpc.useUtils()
   const router = useRouter()
 
-  if (!group || !categories) return null
+  if (group?.isClosed) return <p role="status">{t('expenseBlocked')}</p>
+  if (groupLoading || categoriesLoading)
+    return <p role="status">{t('loading')}</p>
+  if (!group || !categories) return <p role="alert">{t('loadError')}</p>
 
   return (
     <ExpenseForm
@@ -52,10 +62,12 @@ export function CreateExpenseForm({
           // been lost; retrying with the same id would then collide with it
           // rather than create anything.
           setExpenseId(randomId())
-          throw error
+          await reportWriteError(error)
+          return
         }
         utils.groups.expenses.invalidate()
         utils.groups.stats.invalidate()
+        utils.groups.balances.invalidate()
         router.push(`/groups/${group.id}`)
       }}
       runtimeFeatureFlags={runtimeFeatureFlags}

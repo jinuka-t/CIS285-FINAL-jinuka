@@ -1,0 +1,54 @@
+@startuml
+title Proposed close-group request and rejected expense write
+actor User
+participant "Group settings / stale expense form" as UI
+participant "Next.js tRPC route + groups router" as RPC
+participant "Shared logic (src/lib/api.ts)" as API
+participant "Prisma client" as Prisma
+database PostgreSQL as DB
+
+User -> UI : Close group
+UI -> RPC : groups.setClosed({groupId, closed: true})
+RPC -> RPC : Zod validates non-empty groupId and boolean
+alt Invalid input
+  RPC --> UI : BAD_REQUEST; no DB call
+else Valid input
+  RPC -> API : setGroupClosed(groupId, true)
+  API -> Prisma : update Group by id
+  Prisma -> DB : UPDATE isClosed = true (takes group row lock)
+  alt Missing group
+    DB --> Prisma : no matching row
+    Prisma --> API : record missing
+    API --> RPC : NOT_FOUND
+    RPC --> UI : show error
+  else Existing group
+    DB --> Prisma : committed group state
+    Prisma --> API : isClosed = true
+    API --> RPC : isClosed = true
+    RPC --> UI : success
+    UI -> RPC : refetch invalidated get and getDetails queries
+    RPC --> UI : isClosed = true
+    UI --> User : Closed banner and Reopen group control
+  end
+end
+
+opt Group was closed successfully
+  User -> UI : Try Save in an already-open expense form
+  UI -> RPC : groups.expenses.create(valid input)
+  RPC -> RPC : validate groupId and expenseFormSchema
+  RPC -> API : createExpense(...)
+  API -> Prisma : begin interactive transaction
+  Prisma -> DB : SELECT isClosed FROM Group by id FOR UPDATE
+  DB --> Prisma : true, row locked until transaction ends
+  Prisma --> API : group is closed
+  API -> Prisma : abort with PRECONDITION_FAILED
+  Prisma -> DB : ROLLBACK (releases lock)
+  note right of DB
+    Group stays closed. Expenses, splits,
+    documents, recurrence links and activity
+    rows are unchanged by the rejected request.
+  end note
+  API --> RPC : PRECONDITION_FAILED
+  RPC --> UI : show translated closed-group error
+end
+@enduml
