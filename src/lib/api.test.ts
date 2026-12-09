@@ -380,12 +380,10 @@ describe('closed group writes', () => {
   beforeEach(() => {
     jest.resetAllMocks()
     mockTransaction(prisma)
-    jest
-      .mocked(prisma.group.findUnique)
-      .mockResolvedValue({
-        id: 'group-1',
-        participants: [participant],
-      } as never)
+    jest.mocked(prisma.group.findUnique).mockResolvedValue({
+      id: 'group-1',
+      participants: [participant],
+    } as never)
     jest.mocked(prisma.expense.findUnique).mockResolvedValue({
       id: 'expense-1',
       groupId: 'group-1',
